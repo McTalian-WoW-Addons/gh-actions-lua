@@ -9,9 +9,6 @@
   ],
   enabledManagers: ["github-actions", "npm"],
   timezone: "America/Denver",
-  // Only rebase when there are conflicts so the app.js rebuild commit pushed by
-  // .github/workflows/renovate-rebuild.yml is not needlessly discarded.
-  rebaseWhen: "conflicted",
   packageRules: [
     {
       matchManagers: ["npm"],
