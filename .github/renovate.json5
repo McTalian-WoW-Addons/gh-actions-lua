@@ -1,0 +1,36 @@
+{
+  $schema: "https://docs.renovatebot.com/renovate-schema.json",
+  extends: [
+    "config:recommended",
+    // Pins `uses:` to digests and keeps the `# vX.Y.Z` comments up to date
+    "helpers:pinGitHubActionDigests",
+    "schedule:weekly",
+    ":semanticCommits",
+  ],
+  enabledManagers: ["github-actions", "npm"],
+  timezone: "America/Denver",
+  packageRules: [
+    {
+      matchManagers: ["npm"],
+      semanticCommitType: "build",
+      semanticCommitScope: "deps",
+    },
+    {
+      matchManagers: ["github-actions"],
+      semanticCommitType: "ci",
+      semanticCommitScope: "deps",
+    },
+    {
+      description: "Group @actions/* toolkit packages",
+      matchManagers: ["npm"],
+      matchPackageNames: ["@actions/*"],
+      groupName: "@actions toolkit",
+    },
+    {
+      description: "Group non-major GitHub Actions updates",
+      matchManagers: ["github-actions"],
+      matchUpdateTypes: ["minor", "patch", "digest", "pin", "pinDigest"],
+      groupName: "github-actions (non-major)",
+    },
+  ],
+}
