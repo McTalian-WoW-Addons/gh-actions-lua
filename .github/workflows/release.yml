@@ -1,0 +1,81 @@
+name: release
+
+# Manually triggered from the Actions tab. `app.js` is not committed to master;
+# it is built here and committed on a detached commit that only the release tag
+# (and the moving major tag) point to. No tokens beyond GITHUB_TOKEN are needed.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to release, e.g. 1.0.3 or 2.0.0-beta.1
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: ${{ github.ref == 'refs/heads/master' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      INPUT_VERSION: ${{ inputs.version }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+
+      - uses: volta-cli/action@615a78f6c83e116339c53b94f3f82b4d6c0b7d18 # v5.0.0
+
+      - name: Validate version
+        run: |
+          VERSION="${INPUT_VERSION#v}"
+          if ! [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::Invalid version '$INPUT_VERSION' (expected X.Y.Z or X.Y.Z-pre.N)"
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null; then
+            echo "::error::Tag v$VERSION already exists"
+            exit 1
+          fi
+
+      - name: Build bundle
+        run: make build
+
+      - name: Smoke test bundle
+        run: node --check app.js
+
+      - name: Commit bundle, tag and release
+        run: |
+          set -euo pipefail
+          VERSION="${INPUT_VERSION#v}"
+          TAG="v$VERSION"
+          MAJOR="v${VERSION%%.*}"
+          if [[ "$VERSION" == *-* ]]; then
+            PRE="${VERSION#*-}"
+            MAJOR_TAG="${MAJOR}-${PRE%%.*}"
+            PRERELEASE_FLAG="--prerelease"
+          else
+            MAJOR_TAG="$MAJOR"
+            PRERELEASE_FLAG=""
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # Detached commit: never reachable from master.
+          git checkout --detach
+          git add -f app.js
+          git commit -m "chore(release): $TAG [skip ci]"
+
+          git tag "$TAG"
+          git tag -f "$MAJOR_TAG"
+          git push origin "refs/tags/$TAG"
+          git push --force origin "refs/tags/$MAJOR_TAG"
+
+          # shellcheck disable=SC2086
+          gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" $PRERELEASE_FLAG
