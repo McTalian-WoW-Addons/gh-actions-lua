@@ -6,6 +6,7 @@ name: release
 on:
   workflow_dispatch:
     inputs:
+      # trunk-ignore(checkov/CKV_GHA_7): the version input only names the tag/release; it does not change the built bundle
       version:
         description: Version to release, e.g. 1.0.3 or 2.0.0-beta.1
         required: true
