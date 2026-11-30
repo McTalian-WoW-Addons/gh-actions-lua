@@ -23,8 +23,6 @@ jobs:
             luajit,
             luajit-2.0,
             luajit-2.1,
-            luajit-2.0.5,
-            luajit-2.1.0-beta3,
             luajit-openresty,
             5.1,
             5.4,
@@ -34,12 +32,6 @@ jobs:
         exclude:
           - luaVersion: luajit-2.0
             machineTag: macos-latest
-          - luaVersion: luajit-2.0.5
-            machineTag: macos-latest
-          - luaVersion: luajit-2.0.5
-            machineTag: windows-latest
-          - luaVersion: luajit-2.1.0-beta3
-            machineTag: windows-latest
 
     runs-on: ${{ matrix.machineTag }}
 
@@ -72,8 +64,6 @@ jobs:
             luajit,
             luajit-2.0,
             luajit-2.1,
-            luajit-2.0.5,
-            luajit-2.1.0-beta3,
             luajit-openresty,
             5.1,
             5.4,
@@ -82,12 +72,6 @@ jobs:
         exclude:
           - luaVersion: luajit-2.0
             machineTag: macos-latest
-          - luaVersion: luajit-2.0.5
-            machineTag: macos-latest
-          - luaVersion: luajit-2.0.5
-            machineTag: windows-latest
-          - luaVersion: luajit-2.1.0-beta3
-            machineTag: windows-latest
 
     runs-on: ${{ matrix.machineTag }}
 
