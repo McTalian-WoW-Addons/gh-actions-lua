@@ -79,3 +79,10 @@ jobs:
 
           # shellcheck disable=SC2086
           gh release create "$TAG" --verify-tag --generate-notes --title "$TAG" $PRERELEASE_FLAG
+
+  # Post-release macOS check; kept out of PR CI because macOS runners are scarce.
+  macos:
+    needs: release
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test-macos.yml

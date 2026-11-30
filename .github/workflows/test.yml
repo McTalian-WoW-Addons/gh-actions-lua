@@ -29,10 +29,7 @@ jobs:
             5.4,
             5.5,
           ]
-        machineTag: [ubuntu-latest, macos-latest, windows-latest]
-        exclude:
-          - luaVersion: luajit-2.0
-            machineTag: macos-latest
+        machineTag: [ubuntu-latest, windows-latest]
 
     runs-on: ${{ matrix.machineTag }}
 
@@ -74,10 +71,7 @@ jobs:
             5.1,
             5.4,
           ]
-        machineTag: [ubuntu-latest, macos-latest, windows-latest]
-        exclude:
-          - luaVersion: luajit-2.0
-            machineTag: macos-latest
+        machineTag: [ubuntu-latest, windows-latest]
 
     runs-on: ${{ matrix.machineTag }}
 
