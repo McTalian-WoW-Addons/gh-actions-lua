@@ -5,6 +5,7 @@ import * as tc from "@actions/tool-cache";
 import * as ch from "@actions/cache";
 import { promises as fsp } from "node:fs";
 import path from "node:path";
+import LUAJIT_REPOS from "./luajit-refs.json" with { type: "json" };
 
 const notice = (msg) => core.notice(`gh-actions-lua: ${msg}`);
 const warning = (msg) => core.warning(`gh-actions-lua: ${msg}`);
@@ -21,28 +22,23 @@ const VERSION_ALIASES = {
   luajit: "luajit-2.1",
 };
 
-const LUAJIT_REPOS = {
-  "luajit-2.0": {
-    url: "https://github.com/luajit/luajit.git",
-    branch: "v2.0",
-    binary: "luajit",
-  },
-  "luajit-2.1": {
-    url: "https://github.com/luajit/luajit.git",
-    branch: "v2.1",
-    binary: "luajit",
-  },
-  "luajit-master": {
-    url: "https://github.com/luajit/luajit.git",
-    branch: "master",
-    binary: "luajit",
-  },
-  "luajit-openresty": {
-    url: "https://github.com/openresty/luajit2.git",
-    branch: "v2.1-agentzh",
-    binary: "luajit",
-  },
+// LuaJIT upstreams delete/never carry tags, so builds are pinned to a commit SHA
+// (luajit-refs.json, kept fresh by Renovate) instead of a tag or branch name.
+const getLuajitRepo = (luaVersion) => {
+  const repo = LUAJIT_REPOS[luaVersion];
+  if (!repo) {
+    throw new Error(
+      `Unsupported LuaJIT version "${luaVersion}". Supported: ${Object.keys(LUAJIT_REPOS).join(", ")}`,
+    );
+  }
+  return repo;
 };
+
+// Version string used for cache keys so a SHA bump invalidates old builds.
+const resolveCacheVersion = (luaVersion) =>
+  luaVersion.startsWith("luajit-")
+    ? `${luaVersion}-${getLuajitRepo(luaVersion).sha.slice(0, 12)}`
+    : luaVersion;
 
 const isMacOS = () => (process.platform || "").startsWith("darwin");
 const isWindows = () => (process.platform || "").startsWith("win32");
@@ -83,32 +79,28 @@ async function finish_luajit_install(src, dst, luajit) {
 }
 
 async function install_luajit(luaInstallPath, luaVersion) {
-  const luajitVersion = luaVersion.substr("luajit-".length);
-
-  let repo = LUAJIT_REPOS[luaVersion];
-  if (!repo) {
-    repo = {
-      url: LUAJIT_REPOS["luajit-master"].url,
-      branch: "v" + luajitVersion,
-      binary: "luajit",
-    };
-  }
+  const repo = getLuajitRepo(luaVersion);
 
   const buildPath = path.join(process.env["RUNNER_TEMP"], BUILD_PREFIX);
   const luaCompileFlags = core.getInput("luaCompileFlags");
 
   // "luajit" or "luajit2"
   const baseDir = repo.url.match(/.*\/(.*)\.git/)[1];
+  const srcPath = pathJoin(buildPath, baseDir);
 
-  await io.mkdirP(buildPath);
+  await io.mkdirP(srcPath);
 
-  await exec.exec(
-    `git clone --branch ${repo.branch} --single-branch ${repo.url}`,
-    undefined,
-    {
-      cwd: buildPath,
-    },
-  );
+  // Fetch the pinned commit directly; no tag or branch name has to survive.
+  await exec.exec("git init", undefined, { cwd: srcPath });
+  await exec.exec(`git remote add origin ${repo.url}`, undefined, {
+    cwd: srcPath,
+  });
+  await exec.exec(`git fetch --depth 1 origin ${repo.sha}`, undefined, {
+    cwd: srcPath,
+  });
+  await exec.exec("git checkout --detach FETCH_HEAD", undefined, {
+    cwd: srcPath,
+  });
 
   let finalCompileFlags = "-j";
 
@@ -315,11 +307,13 @@ async function main() {
 
   const luaInstallPath = pathJoin(processCwd(), LUA_PREFIX);
 
-  let toolCacheDir = tc.find("lua", luaVersion);
+  const cacheVersion = resolveCacheVersion(luaVersion);
+
+  let toolCacheDir = tc.find("lua", cacheVersion);
 
   if (!toolCacheDir) {
     const cacheKey = makeCacheKey(
-      luaVersion,
+      cacheVersion,
       core.getInput("luaCompileFlags") || "",
     );
     if (core.getInput("buildCache") == "true") {
@@ -341,7 +335,7 @@ async function main() {
       }
     }
 
-    toolCacheDir = await tc.cacheDir(luaInstallPath, "lua", luaVersion);
+    toolCacheDir = await tc.cacheDir(luaInstallPath, "lua", cacheVersion);
   }
 
   // If .lua doesn't exist, symlink it to the tool cache dir

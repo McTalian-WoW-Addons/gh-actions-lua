@@ -78,14 +78,19 @@ Examples of versions:
 
 The version specifies where the source is downloaded from:
 
-- `luajit-openresty` — will always pull master from [openresty's luajit2](https://github.com/openresty/luajit2)
-- Anything else starting with `luajit-` — pulls a master or version branch of [LuaJIT repo](https://github.com/luajit/luajit)
+- `luajit-openresty` — [openresty's luajit2](https://github.com/openresty/luajit2) (`v2.1-agentzh` branch)
+- `luajit-2.0`, `luajit-2.1`, `luajit-master` — the matching branch of the [LuaJIT repo](https://github.com/luajit/luajit)
+- Any other `luajit-*` value is rejected with the list of supported versions
 - Anything else — from [Lua FTP](https://www.lua.org/ftp/)
 
 #### Version aliases
 
 You can use shorthand `5.1`, `5.2`, `5.3`, `5.4`, `luajit` version aliases to point to the
 latest (or recent) version of Lua for that version.
+
+LuaJIT builds are pinned to a specific upstream commit (see [`luajit-refs.json`](luajit-refs.json)),
+because the upstream repos delete or never publish tags. Renovate opens a PR when a tracked branch moves,
+so the exact commit you get changes only when a new action release is cut.
 
 ### `luaCompileFlags`
 
