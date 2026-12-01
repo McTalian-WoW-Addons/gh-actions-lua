@@ -42,6 +42,8 @@ jobs:
       contents: read
     strategy:
       fail-fast: false
+      # macOS runners are capacity-constrained; avoid bursting the whole matrix at once
+      max-parallel: 2
       matrix:
         luaVersion:
           [
@@ -82,6 +84,8 @@ jobs:
       contents: read
     strategy:
       fail-fast: false
+      # macOS runners are capacity-constrained; avoid bursting the whole matrix at once
+      max-parallel: 2
       matrix:
         luaVersion:
           [
