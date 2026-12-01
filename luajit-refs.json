@@ -1,0 +1,26 @@
+{
+  "luajit-2.0": {
+    "url": "https://github.com/luajit/luajit.git",
+    "branch": "v2.0",
+    "sha": "d7b8df8edd962bd5acb800c86be5ad88d407bd37",
+    "binary": "luajit"
+  },
+  "luajit-2.1": {
+    "url": "https://github.com/luajit/luajit.git",
+    "branch": "v2.1",
+    "sha": "b82d612fe6d4d9901e63cb9fb9d7ddd201b03180",
+    "binary": "luajit"
+  },
+  "luajit-master": {
+    "url": "https://github.com/luajit/luajit.git",
+    "branch": "master",
+    "sha": "d7b8df8edd962bd5acb800c86be5ad88d407bd37",
+    "binary": "luajit"
+  },
+  "luajit-openresty": {
+    "url": "https://github.com/openresty/luajit2.git",
+    "branch": "v2.1-agentzh",
+    "sha": "9138a5dfce027b7596e82931b37c0176ec3813c4",
+    "binary": "luajit"
+  }
+}

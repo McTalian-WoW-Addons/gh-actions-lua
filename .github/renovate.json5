@@ -7,8 +7,20 @@
     "schedule:weekly",
     ":semanticCommits",
   ],
-  enabledManagers: ["github-actions", "npm"],
+  enabledManagers: ["github-actions", "npm", "custom.regex"],
   timezone: "America/Denver",
+  customManagers: [
+    {
+      // Tracks the branch head for each LuaJIT build and bumps the pinned SHA
+      // in luajit-refs.json (upstream tags are unreliable; see #21).
+      customType: "regex",
+      managerFilePatterns: ["/^luajit-refs\\.json$/"],
+      matchStrings: [
+        '"url":\\s*"(?<depName>[^"]+)",\\s*"branch":\\s*"(?<currentValue>[^"]+)",\\s*"sha":\\s*"(?<currentDigest>[a-f0-9]{40})"',
+      ],
+      datasourceTemplate: "git-refs",
+    },
+  ],
   packageRules: [
     {
       matchManagers: ["npm"],
@@ -31,6 +43,22 @@
       matchManagers: ["github-actions"],
       matchUpdateTypes: ["minor", "patch", "digest", "pin", "pinDigest"],
       groupName: "github-actions (non-major)",
+    },
+    {
+      description: "LuaJIT pins: never automerge; upstream commits flow into consumers' CI",
+      matchManagers: ["custom.regex"],
+      matchFileNames: ["luajit-refs.json"],
+      semanticCommitType: "build",
+      semanticCommitScope: "deps",
+      commitMessageTopic: "LuaJIT {{depName}} ({{currentValue}})",
+      automerge: false,
+    },
+    {
+      description: "LuaJIT pins track a fixed branch; never retarget it (e.g. v2.0 -> v2.1), only bump the SHA",
+      matchManagers: ["custom.regex"],
+      matchFileNames: ["luajit-refs.json"],
+      matchUpdateTypes: ["major", "minor", "patch"],
+      enabled: false,
     },
   ],
 }
