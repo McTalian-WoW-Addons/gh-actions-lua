@@ -6,7 +6,7 @@
   "type": "module",
   "volta": {
     "node": "24.23.0",
-    "npm": "11.21.3"
+    "npm": "12.2.3"
   },
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1"
